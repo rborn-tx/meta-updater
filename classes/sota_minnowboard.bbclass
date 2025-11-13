@@ -1,7 +1,7 @@
 OSTREE_BOOTLOADER ?= "grub"
 EFI_PROVIDER:sota = "grub-efi"
 
-WKS_FILE:sota = "efiimage-sota.wks"
+WKS_FILE:sota = "${@ 'efiimage-sota.wks.in' if d.getVar('OSTREE_BOOTLOADER') == 'systemd-boot' else 'efiimage-sota.wks' }"
 IMAGE_BOOT_FILES:sota = ""
 
 IMAGE_FSTYPES:remove:sota = "live hddimg"
