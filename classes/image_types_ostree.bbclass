@@ -57,6 +57,12 @@ IMAGE_CMD:ostree () {
     mkdir sysroot
     ln -sf sysroot/ostree ostree
 
+    # The ESP's mount point when /boot is on XBOOTLDR; a read-only root, such
+    # as composefs's, can't have it created at boot
+    if [ "${OSTREE_BOOTLOADER}" = "systemd-boot" ] && [ ${@ oe.types.boolean('${OSTREE_SEPARATE_BOOT}')} = True ]; then
+        mkdir -p efi
+    fi
+
     mkdir -p usr/rootdirs
 
     mv etc usr/

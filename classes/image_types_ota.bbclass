@@ -2,13 +2,15 @@ require conf/image-uefi.conf
 
 OTA_SYSROOT = "${WORKDIR}/ota-sysroot"
 OTA_BOOT = "${WORKDIR}/ota-boot"
+# ESP content when systemd-boot boots from an XBOOTLDR /boot (OSTREE_SEPARATE_BOOT)
+OTA_EFI = "${WORKDIR}/ota-efi"
 TAR_IMAGE_ROOTFS:task-image-ota = "${OTA_SYSROOT}"
 IMAGE_TYPEDEP:ota = "ostreecommit"
-do_image_ota[dirs] = "${OTA_SYSROOT} ${OTA_BOOT}"
-do_image_ota[cleandirs] = "${OTA_SYSROOT} ${OTA_BOOT}"
+do_image_ota[dirs] = "${OTA_SYSROOT} ${OTA_BOOT} ${OTA_EFI}"
+do_image_ota[cleandirs] = "${OTA_SYSROOT} ${OTA_BOOT} ${OTA_EFI}"
 do_image_ota[depends] = "${@'grub:do_populate_sysroot' if d.getVar('OSTREE_BOOTLOADER') == 'grub' else ''} \
                          ${@'virtual/bootloader:do_deploy' if d.getVar('OSTREE_BOOTLOADER') == 'u-boot' else ''}"
-WICVARS:append = " OTA_BOOT"
+WICVARS:append = " OTA_BOOT OTA_EFI"
 do_image_wic[depends] += "${@'%s:do_image_ota' % d.getVar('PN') if oe.types.boolean(d.getVar('OSTREE_SEPARATE_BOOT')) else ''}"
 IMAGE_CMD:ota () {
 	ostree admin --sysroot=${OTA_SYSROOT} init-fs --modern ${OTA_SYSROOT}
@@ -107,8 +109,14 @@ IMAGE_CMD:ota () {
 		rm -rf ${OTA_SYSROOT}/boot
 		mkdir -p ${OTA_SYSROOT}/boot
 
-		# install systemd-boot EFI in ota-boot to allow consumption out of wic
-		install -D ${IMAGE_ROOTFS}${nonarch_base_libdir}/systemd/boot/efi/systemd-boot${EFI_ARCH}.efi ${OTA_BOOT}/boot/${EFIDIR}/${EFI_BOOT_IMAGE}
+		# install systemd-boot EFI in ota-boot to allow consumption out of wic;
+		# with OSTREE_SEPARATE_BOOT, ota-boot is the XBOOTLDR partition and the
+		# EFI goes to the ESP's content in ota-efi instead
+		efi_root=${OTA_BOOT}
+		if [ ${@ oe.types.boolean('${OSTREE_SEPARATE_BOOT}')} = True ]; then
+			efi_root=${OTA_EFI}
+		fi
+		install -D ${IMAGE_ROOTFS}${nonarch_base_libdir}/systemd/boot/efi/systemd-boot${EFI_ARCH}.efi $efi_root/boot/${EFIDIR}/${EFI_BOOT_IMAGE}
 	fi
 
 	# /boot on its own partition, built from ${OTA_BOOT} (systemd-boot is
