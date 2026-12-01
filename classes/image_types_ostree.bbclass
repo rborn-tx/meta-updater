@@ -133,6 +133,20 @@ IMAGE_CMD:ostree () {
 
     ln -sf ../var/usrlocal usr/local
 
+    if [ -n "${SYSTEMD_USED}" ] && [ "${OSTREE_BOOTLOADER}" = "systemd-boot" ]; then
+        mkdir -p usr/etc/systemd/system
+        # bootctl would replace the ESP's systemd-boot, outside of OSTree, when
+        # an update brings a newer systemd
+        if [ ${@ oe.types.boolean('${OSTREE_SYSTEMD_BOOT_UPDATE}')} = False ]; then
+            ln -sf /dev/null usr/etc/systemd/system/systemd-boot-update.service
+        fi
+        # Without the file this service creates, systemd-boot doesn't rewrite
+        # loader/random-seed on the ESP at every boot either
+        if [ ${@ oe.types.boolean('${OSTREE_SYSTEMD_BOOT_RANDOM_SEED}')} = False ]; then
+            ln -sf /dev/null usr/etc/systemd/system/systemd-boot-random-seed.service
+        fi
+    fi
+
     # uki is generated at image build time, copy it over
     if "${@bb.utils.contains('IMAGE_CLASSES', 'uki', 'true', 'false', d)}"; then
         kernelver="$(cat ${DEPLOY_DIR_IMAGE}/kernel-abiversion)"
