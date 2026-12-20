@@ -41,6 +41,7 @@ OSTREE_WKS_EFI_SIZE ?= "${@'--fixed-size' if d.getVar('OSTREE_BOOTLOADER') == 's
 OSTREE_WKS_XBOOTLDR_SIZE ?= "--fixed-size ${OSTREE_EFI_SIZE}K"
 # systemd-boot only; "0" masks the systemd unit that would write the ESP
 OSTREE_SYSTEMD_BOOT_UPDATE ??= "0"
+OSTREE_SYSTEMD_BOOT_RANDOM_SEED ??= "${@'0' if oe.types.boolean(d.getVar('OSTREE_SEPARATE_BOOT')) else '1'}"
 
 INITRAMFS_IMAGE ?= "initramfs-ostree-image"
 
